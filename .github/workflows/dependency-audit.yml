@@ -1,0 +1,48 @@
+name: Dependency security
+on:
+  push:
+    paths: ['**/package.json', '**/package-lock.json', '**/bun.lock', '**/pnpm-lock.yaml', '**/pnpm-workspace.yaml', '.github/workflows/dependency-audit.yml']
+  pull_request:
+    paths: ['**/package.json', '**/package-lock.json', '**/bun.lock', '**/pnpm-lock.yaml', '**/pnpm-workspace.yaml', '.github/workflows/dependency-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dependency-security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install verified Bun binary when required
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f bun.lock ]]; then
+            archive="$RUNNER_TEMP/bun.zip"
+            curl --fail --silent --show-error --location --retry 3 \
+              https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip --output "$archive"
+            echo "94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb  $archive" | sha256sum --check --status
+            unzip -q "$archive" -d "$RUNNER_TEMP/security-bun"
+          fi
+      - name: Audit each committed lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f package-lock.json ]]; then
+            npm audit --package-lock-only
+          fi
+          if [[ -f pnpm-lock.yaml ]]; then
+            package_manager=$(node -p "require('./package.json').packageManager || 'pnpm@11.19.0'")
+            npm exec --yes --package="$package_manager" -- pnpm audit
+          fi
+          if [[ -f bun.lock ]]; then
+            "$RUNNER_TEMP/security-bun/bun-linux-x64/bun" audit
+          fi

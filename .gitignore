@@ -18,3 +18,17 @@ private/
 .watchdog-failures
 .watchdog.lock
 .test.lock
+
+# Runtime credentials and local provider authentication
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+credentials.json
+service-account*.json
