@@ -68,6 +68,10 @@ docker compose logs -f app
 
 Use random 32-byte values for `SESSION_SECRET` and `TOKEN_PEPPER`, put the same database password in `POSTGRES_PASSWORD` and `DATABASE_URL`, and keep `.env` mode 600. Secure production cookies require an HTTPS `BASE_URL`. The Compose app and sandbox are non-root; the database is private; the owner Mac is not a runtime dependency.
 
+### One-time owner credentials
+
+If using `scripts/seed-owner.mjs`, run it from a private, writable project directory. It creates `OWNER_CREDENTIALS.txt` with owner-only permissions and refuses to overwrite an existing file. After confirming creation, save the credentials in a password manager and remove the file. If setup fails, check the account status before retrying.
+
 ## Configuration reference
 
 All keys below are read from the gitignored server `.env`; `.env.example` contains placeholders. API keys and SMTP passwords belong only in that private environment file.
